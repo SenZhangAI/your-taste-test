@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+
+# Install minimal dependencies
+if command -v apk &> /dev/null; then
+    apk add --no-cache curl bash procps
+elif command -v apt-get &> /dev/null; then
+    apt-get update && apt-get install -y curl procps
+fi
+
+# Direct binary download — skip npm entirely (~10s vs ~120s)
+GCS_BUCKET="https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases"
+INSTALL_DIR="$HOME/.local/bin"
+mkdir -p "$INSTALL_DIR"
+
+{% if version %}
+VERSION="{{ version }}"
+{% else %}
+VERSION=$(curl -fsSL "$GCS_BUCKET/latest")
+{% endif %}
+
+PLATFORM="linux-x64"
+BINARY_URL="$GCS_BUCKET/$VERSION/$PLATFORM/claude"
+BINARY_PATH="$INSTALL_DIR/claude"
+
+echo "Downloading Claude Code $VERSION..."
+curl -fsSL -o "$BINARY_PATH" "$BINARY_URL"
+chmod +x "$BINARY_PATH"
+
+export PATH="$INSTALL_DIR:$PATH"
+claude --version
